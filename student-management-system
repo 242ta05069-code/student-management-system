@@ -1,0 +1,193 @@
+import java.io.*;
+import java.util.*;
+
+class Student implements Serializable {
+    private static final long serialVersionUID = 1L;
+    private String rollNo;
+    private String name;
+    private String course;
+    private double marks;
+
+    public Student(String rollNo, String name, String course, double marks) {
+        this.rollNo = rollNo;
+        this.name = name;
+        this.course = course;
+        this.marks = marks;
+    }
+
+    public String getRollNo() { return rollNo; }
+    public String getName() { return name; }
+    public String getCourse() { return course; }
+    public double getMarks() { return marks; }
+
+    public void setName(String name) { this.name = name; }
+    public void setCourse(String course) { this.course = course; }
+    public void setMarks(double marks) { this.marks = marks; }
+
+    public String getGrade() {
+        if (marks >= 90) return "A+";
+        if (marks >= 80) return "A";
+        if (marks >= 70) return "B";
+        if (marks >= 60) return "C";
+        if (marks >= 50) return "D";
+        return "F";
+    }
+}
+
+public class StudentManagementSystem {
+    private static final String FILE_NAME = "students.dat";
+    private static Map<String, Student> studentMap = new LinkedHashMap<>();
+    private static Scanner scanner = new Scanner(System.in);
+
+    public static void main(String[] args) {
+        loadData();
+        while (true) {
+            System.out.println("\n--- 🎓 STUDENT MANAGEMENT SYSTEM ---");
+            System.out.println("1. Add Student");
+            System.out.println("2. View All Students");
+            System.out.println("3. Search Student by Roll No");
+            System.out.println("4. Update Student Details");
+            System.out.println("5. Delete Student");
+            System.out.println("6. Exit");
+            System.out.print("\nEnter your choice (1-6): ");
+
+            String choice = scanner.nextLine().trim();
+
+            switch (choice) {
+                case "1": addStudent(); break;
+                case "2": viewAllStudents(); break;
+                case "3": searchStudent(); break;
+                case "4": updateStudent(); break;
+                case "5": deleteStudent(); break;
+                case "6":
+                    System.out.println("\nExiting Student Management System. Goodbye!");
+                    return;
+                default:
+                    System.out.println("\n[!] Invalid choice. Please enter a number between 1 and 6.");
+            }
+        }
+    }
+
+    private static void addStudent() {
+        System.out.print("Enter Roll Number: ");
+        String rollNo = scanner.nextLine().trim().toUpperCase();
+        if (studentMap.containsKey(rollNo)) {
+            System.out.println("\n[!] Student with Roll No '" + rollNo + "' already exists.");
+            return;
+        }
+
+        System.out.print("Enter Student Name: ");
+        String name = scanner.nextLine().trim();
+        System.out.print("Enter Course (e.g., B.Tech CSE, MCA): ");
+        String course = scanner.nextLine().trim();
+
+        double marks = readValidMarks();
+        if (marks < 0) return;
+
+        studentMap.put(rollNo, new Student(rollNo, name, course, marks));
+        saveData();
+        System.out.println("\n[+] Student '" + name + "' added successfully!");
+    }
+
+    private static void viewAllStudents() {
+        if (studentMap.isEmpty()) {
+            System.out.println("\n[!] No student records found.");
+            return;
+        }
+        System.out.println("\n===========================================================================");
+        System.out.printf("%-12s %-22s %-18s %-10s %-6s%n", "Roll No", "Name", "Course", "Marks (%)", "Grade");
+        System.out.println("===========================================================================");
+        for (Student s : studentMap.values()) {
+            System.out.printf("%-12s %-22s %-18s %-10.2f %-6s%n",
+                    s.getRollNo(), s.getName(), s.getCourse(), s.getMarks(), s.getGrade());
+        }
+        System.out.println("===========================================================================");
+    }
+
+    private static void searchStudent() {
+        System.out.print("Enter Roll Number to search: ");
+        String rollNo = scanner.nextLine().trim().toUpperCase();
+        Student s = studentMap.get(rollNo);
+        if (s == null) {
+            System.out.println("\n[!] No student found with Roll No '" + rollNo + "'.");
+        } else {
+            System.out.println("\n--- Student Record Found ---");
+            System.out.println("Roll No : " + s.getRollNo());
+            System.out.println("Name    : " + s.getName());
+            System.out.println("Course  : " + s.getCourse());
+            System.out.printf("Marks   : %.2f%% (Grade: %s)%n", s.getMarks(), s.getGrade());
+        }
+    }
+
+    private static void updateStudent() {
+        System.out.print("Enter Roll Number to update: ");
+        String rollNo = scanner.nextLine().trim().toUpperCase();
+        Student s = studentMap.get(rollNo);
+        if (s == null) {
+            System.out.println("\n[!] Student not found.");
+            return;
+        }
+
+        System.out.print("Enter New Name (press Enter to keep '" + s.getName() + "'): ");
+        String name = scanner.nextLine().trim();
+        if (!name.isEmpty()) s.setName(name);
+
+        System.out.print("Enter New Course (press Enter to keep '" + s.getCourse() + "'): ");
+        String course = scanner.nextLine().trim();
+        if (!course.isEmpty()) s.setCourse(course);
+
+        System.out.print("Update Marks? (y/n): ");
+        if (scanner.nextLine().trim().equalsIgnoreCase("y")) {
+            double marks = readValidMarks();
+            if (marks >= 0) s.setMarks(marks);
+        }
+
+        saveData();
+        System.out.println("\n[+] Student record updated successfully!");
+    }
+
+    private static void deleteStudent() {
+        System.out.print("Enter Roll Number to delete: ");
+        String rollNo = scanner.nextLine().trim().toUpperCase();
+        if (studentMap.remove(rollNo) != null) {
+            saveData();
+            System.out.println("\n[-] Student record deleted successfully.");
+        } else {
+            System.out.println("\n[!] Student not found.");
+        }
+    }
+
+    private static double readValidMarks() {
+        System.out.print("Enter Marks Percentage (0-100): ");
+        try {
+            double marks = Double.parseDouble(scanner.nextLine().trim());
+            if (marks < 0 || marks > 100) {
+                System.out.println("\n[!] Marks must be between 0 and 100.");
+                return -1;
+            }
+            return marks;
+        } catch (NumberFormatException e) {
+            System.out.println("\n[!] Invalid input. Please enter a numeric value.");
+            return -1;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void loadData() {
+        File file = new File(FILE_NAME);
+        if (!file.exists()) return;
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(file))) {
+            studentMap = (Map<String, Student>) ois.readObject();
+        } catch (IOException | ClassNotFoundException e) {
+            System.out.println("[!] Warning: Could not load previous student data.");
+        }
+    }
+
+    private static void saveData() {
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(FILE_NAME))) {
+            oos.writeObject(studentMap);
+        } catch (IOException e) {
+            System.out.println("[!] Error saving data: " + e.getMessage());
+        }
+    }
+}
